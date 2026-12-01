@@ -23,6 +23,29 @@ const useStyles = makeStyles({
 export default function PaymentAction({membershipData}) {
     const {t, i18n} = useTranslation();
     const classes = useStyles();
+    const redirectToPayment = () => {
+        window
+            .open(
+                `${window.location.origin}/pay/membership?lang=${i18n.language}`,
+                "_blank"
+            )
+            .focus();
+    };
+
+    const updateUrl = (orderId) => `${window.location.origin}/pay/membership/payment/update/${orderId}?lang=${i18n.language}`;
+
+    const updatePaymentDetail = () => {
+        window.location.href = updateUrl(membershipData.details?.automatic?.order_id);
+    };
+
+    const switchMembershipType = () => {
+        window.location.href = `${window.location.origin}/pay/membership?lang=${i18n.language}`;
+    };
+
+    const cancelMembership = () => {
+        window.location.href = `${window.location.origin}/pay/membership/cancellation?lang=${i18n.language}`;
+    };
+
     let showActivate, showUpdatePayment, showNewPayment, showSwitchCancel = false;
 
     switch (membershipData?.type) {
@@ -50,7 +73,7 @@ export default function PaymentAction({membershipData}) {
     const [cancel, setCancel] = React.useState(); // "confirm" | "busy" | "failed"
 
     const loadScheduled = React.useCallback(() => {
-        if (!showActivate) return setScheduled(null);
+        if (!showActivate) return;
         getScheduledOrders()
             .then((orders) => setScheduled(orders?.[0] || null))
             // On error fall back to the old behaviour (show "Activate") rather than an empty area.
@@ -61,7 +84,8 @@ export default function PaymentAction({membershipData}) {
     const cancelRegistration = () => {
         setCancel("busy");
         cancelScheduledOrder(scheduled.ID)
-            .then(() => setCancel(), () => setCancel("failed"))
+            // 404: no longer cancellable (charge day reached) — just close and reload.
+            .then(() => setCancel(), (e) => setCancel(e?.response?.status === 404 ? undefined : "failed"))
             .finally(loadScheduled);
     };
 
@@ -69,42 +93,20 @@ export default function PaymentAction({membershipData}) {
     const due = scheduled && !moment(scheduled.StartingDate).isAfter();
     const noCard = scheduled && !scheduled.card_details_id;
 
-    const redirectToPayment = () => {
-        window
-            .open(
-                `${window.location.origin}/pay/membership?lang=${i18n.language}`,
-                "_blank"
-            )
-            .focus();
-    };
-
-    const updatePaymentDetail = () => {
-        const orderId = membershipData.details?.automatic?.order_id
-        window.location.href = `${window.location.origin}/pay/membership/payment/update/${orderId}?lang=${i18n.language}`;
-    };
-
-    const switchMembershipType = () => {
-        window.location.href = `${window.location.origin}/pay/membership?lang=${i18n.language}`;
-    };
-
-    const cancelMembership = () => {
-        window.location.href = `${window.location.origin}/pay/membership/cancellation?lang=${i18n.language}`;
-    };
-
     return (
         <div>
             {showActivate && scheduled && (
                 <>
                     <Typography variant="h6" gutterBottom>
-                        {t(`Membership.${noCard ? "scheduled_add_card" : due ? "scheduled_declined" : "scheduled_registered"}`,
-                            {date: moment(scheduled.StartingDate).format("DD-MM-YYYY")})}
+                        {t(`Membership.${noCard && !due ? "scheduled_add_card" : due ? "scheduled_declined" : "scheduled_registered"}`,
+                            {date: moment.utc(scheduled.StartingDate).format("DD-MM-YYYY")})}
                     </Typography>
                     <Button
                         variant="contained"
                         color="primary"
                         className={classes.updateButton}
-                        href={`${window.location.origin}/pay/membership/payment/update/${scheduled.ID}?lang=${i18n.language}`}>
-                        {t(noCard ? "Membership.add_card" : "Membership.change_card")}
+                        href={updateUrl(scheduled.ID)}>
+                        {t(noCard && !due ? "Membership.add_card" : "Membership.change_card")}
                     </Button>
                     &nbsp;
                     {!due && (
