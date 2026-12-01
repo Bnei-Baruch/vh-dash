@@ -1,6 +1,11 @@
-import {Button, makeStyles} from "@material-ui/core";
+import {Button, Dialog, DialogActions, DialogContent, makeStyles, Typography} from "@material-ui/core";
+import WarningIcon from "@material-ui/icons/Warning";
 import React from "react";
 import {useTranslation} from "react-i18next";
+import {useSelector} from "react-redux";
+import moment from "moment";
+import {keycloakData} from "../../../redux/selectors/user";
+import {cancelScheduledOrder, getScheduledOrders} from "../../../services/payments.service";
 
 const useStyles = makeStyles({
     updateButton: {
@@ -20,6 +25,32 @@ const useStyles = makeStyles({
 export default function PaymentAction({membershipData}) {
     const {t, i18n} = useTranslation();
     const classes = useStyles();
+    const email = useSelector(keycloakData)?.profile?.email;
+    const active = membershipData?.active;
+    // A pay-at-course-end registration (not charged yet); undefined while loading.
+    const [scheduled, setScheduled] = React.useState();
+    const [confirmCancel, setConfirmCancel] = React.useState(false);
+
+    const loadScheduled = React.useCallback(() => {
+        if (active || !email) {
+            setScheduled(null);
+            return;
+        }
+        getScheduledOrders(email)
+            .then((orders) => setScheduled(orders?.[0] || null))
+            .catch(() => setScheduled(null));
+    }, [active, email]);
+    React.useEffect(loadScheduled, [loadScheduled]);
+
+    const cancelRegistration = () => {
+        cancelScheduledOrder(scheduled.ID)
+            .catch((error) => console.error(error))
+            .finally(() => {
+                setConfirmCancel(false);
+                loadScheduled();
+            });
+    };
+
     const redirectToPayment = () => {
         window
             .open(
@@ -66,7 +97,44 @@ export default function PaymentAction({membershipData}) {
 
     return (
         <div>
-            {showActivate && (
+            {showActivate && scheduled && (
+                <>
+                    <Typography variant="h6" gutterBottom>
+                        {t("Membership.scheduled_registered", {date: moment(scheduled.StartingDate).format("DD-MM-YYYY")})}
+                    </Typography>
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        className={classes.updateButton}
+                        href={`${window.location.origin}/pay/membership/payment/update/${scheduled.ID}?lang=${i18n.language}`}>
+                        {t("Membership.change_card")}
+                    </Button>
+                    &nbsp;
+                    <Button
+                        className={classes.cancelMembershipButton}
+                        onClick={() => setConfirmCancel(true)}>
+                        {t("Membership.cancel_registration")}
+                    </Button>
+                    <Dialog open={confirmCancel} onClose={() => setConfirmCancel(false)}>
+                        <DialogContent style={{textAlign: "center"}}>
+                            <WarningIcon style={{color: "red", height: "45px", width: "45px"}}/>
+                            <Typography variant="h6" gutterBottom>
+                                {t("Membership.cancel_registration_title")}
+                            </Typography>
+                            <Typography>{t("Membership.cancel_registration_text")}</Typography>
+                        </DialogContent>
+                        <DialogActions>
+                            <Button variant="outlined" color="primary" onClick={() => setConfirmCancel(false)}>
+                                {t("Membership.keep_registration")}
+                            </Button>
+                            <Button variant="contained" color="primary" onClick={cancelRegistration}>
+                                {t("Membership.cancel_registration")}
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
+                </>
+            )}
+            {showActivate && scheduled === null && (
                 <Button
                     variant="contained"
                     color="primary"
