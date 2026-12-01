@@ -2,9 +2,7 @@ import {Button, Dialog, DialogActions, DialogContent, makeStyles, Typography} fr
 import WarningIcon from "@material-ui/icons/Warning";
 import React from "react";
 import {useTranslation} from "react-i18next";
-import {useSelector} from "react-redux";
 import moment from "moment";
-import {keycloakData} from "../../../redux/selectors/user";
 import {cancelScheduledOrder, getScheduledOrders} from "../../../services/payments.service";
 
 const useStyles = makeStyles({
@@ -25,42 +23,35 @@ const useStyles = makeStyles({
 export default function PaymentAction({membershipData}) {
     const {t, i18n} = useTranslation();
     const classes = useStyles();
-    const email = useSelector(keycloakData)?.profile?.email;
     const active = membershipData?.active;
     // A pay-at-course-end registration (not charged yet); undefined while loading.
     const [scheduled, setScheduled] = React.useState();
-    const [confirmCancel, setConfirmCancel] = React.useState(false);
-    const [cancelState, setCancelState] = React.useState(); // "busy" | "failed"
+    const [cancel, setCancel] = React.useState(); // "confirm" | "busy" | "failed"
 
     const loadScheduled = React.useCallback(() => {
-        if (active || !email) {
-            setScheduled(null);
-            return;
-        }
-        getScheduledOrders(email)
+        if (active) return setScheduled(null);
+        getScheduledOrders()
             .then((orders) => setScheduled(orders?.[0] || null))
             // On error show neither the registration nor "Activate": a registered member must not be pushed to pay again.
             .catch(console.error);
-    }, [active, email]);
+    }, [active]);
     React.useEffect(loadScheduled, [loadScheduled]);
 
-    const closeConfirm = () => {
-        setConfirmCancel(false);
-        setCancelState();
-    };
-
     const cancelRegistration = () => {
-        setCancelState("busy");
+        setCancel("busy");
         cancelScheduledOrder(scheduled.ID)
             .then(() => {
-                closeConfirm();
+                setCancel();
                 loadScheduled();
             })
-            .catch(() => setCancelState("failed"));
+            .catch(() => {
+                setCancel("failed");
+                loadScheduled();
+            });
     };
 
-    // Charge day reached: the first charge was declined and is retried daily; cancel is no longer allowed.
-    const due = scheduled && !moment(scheduled.StartingDate).isAfter(moment(), "day");
+    // Charge time reached: the first charge is being processed (or was declined and is retried daily); cancel is no longer allowed.
+    const due = scheduled && !moment(scheduled.StartingDate).isAfter();
     const noCard = scheduled && !scheduled.card_details_id;
 
     const redirectToPayment = () => {
@@ -126,26 +117,26 @@ export default function PaymentAction({membershipData}) {
                     {!due && (
                         <Button
                             className={classes.cancelMembershipButton}
-                            onClick={() => setConfirmCancel(true)}>
+                            onClick={() => setCancel("confirm")}>
                             {t("Membership.cancel_registration")}
                         </Button>
                     )}
-                    <Dialog open={confirmCancel} onClose={closeConfirm}>
+                    <Dialog open={!!cancel} onClose={() => setCancel()}>
                         <DialogContent style={{textAlign: "center"}}>
                             <WarningIcon style={{color: "red", height: "45px", width: "45px"}}/>
                             <Typography variant="h6" gutterBottom>
                                 {t("Membership.cancel_registration_title")}
                             </Typography>
                             <Typography>{t("Membership.cancel_registration_text")}</Typography>
-                            {cancelState === "failed" && (
+                            {cancel === "failed" && (
                                 <Typography color="error">{t("Membership.cancel_registration_failed")}</Typography>
                             )}
                         </DialogContent>
                         <DialogActions>
-                            <Button variant="outlined" color="primary" onClick={closeConfirm}>
+                            <Button variant="outlined" color="primary" onClick={() => setCancel()}>
                                 {t("Membership.keep_registration")}
                             </Button>
-                            <Button variant="contained" color="primary" disabled={cancelState === "busy"} onClick={cancelRegistration}>
+                            <Button variant="contained" color="primary" disabled={cancel === "busy"} onClick={cancelRegistration}>
                                 {t("Membership.cancel_registration")}
                             </Button>
                         </DialogActions>

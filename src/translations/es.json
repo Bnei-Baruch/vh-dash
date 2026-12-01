@@ -677,7 +677,7 @@
       "cancel_registration_text": "No se cobrará nada a tu tarjeta y el acceso no se abrirá en la fecha de cobro.",
       "keep_registration": "Mantener la inscripción",
       "scheduled_add_card": "Agrega una tarjeta antes del {{date}} para completar tu inscripción",
-      "scheduled_declined": "Tu pago fue rechazado — por favor actualiza tu tarjeta",
+      "scheduled_declined": "Tu primer pago se está procesando — si tu tarjeta fue rechazada, por favor actualízala",
       "add_card": "Agregar tarjeta",
       "cancel_registration_failed": "No se pudo cancelar la inscripción. Inténtalo de nuevo más tarde.",
       "make_new_payment": "Make New Payment",

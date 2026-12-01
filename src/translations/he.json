@@ -392,7 +392,7 @@
       "cancel_registration_text": "הכרטיס לא יחויב, והגישה לא תיפתח בתאריך החיוב.",
       "keep_registration": "השארת ההרשמה",
       "scheduled_add_card": "כדי להשלים את ההרשמה יש להוסיף כרטיס אשראי לפני {{date}}",
-      "scheduled_declined": "התשלום נדחה — יש לעדכן את פרטי הכרטיס",
+      "scheduled_declined": "התשלום הראשון שלך בטיפול — אם הכרטיס נדחה, יש לעדכן את פרטיו",
       "add_card": "הוספת כרטיס",
       "cancel_registration_failed": "לא הצלחנו לבטל את ההרשמה. אפשר לנסות שוב מאוחר יותר.",
       "make_new_payment": "Make New Payment",
