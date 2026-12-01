@@ -30,6 +30,7 @@ export default function PaymentAction({membershipData}) {
     // A pay-at-course-end registration (not charged yet); undefined while loading.
     const [scheduled, setScheduled] = React.useState();
     const [confirmCancel, setConfirmCancel] = React.useState(false);
+    const [cancelState, setCancelState] = React.useState(); // "busy" | "failed"
 
     const loadScheduled = React.useCallback(() => {
         if (active || !email) {
@@ -38,18 +39,29 @@ export default function PaymentAction({membershipData}) {
         }
         getScheduledOrders(email)
             .then((orders) => setScheduled(orders?.[0] || null))
-            .catch(() => setScheduled(null));
+            // On error show neither the registration nor "Activate": a registered member must not be pushed to pay again.
+            .catch(console.error);
     }, [active, email]);
     React.useEffect(loadScheduled, [loadScheduled]);
 
-    const cancelRegistration = () => {
-        cancelScheduledOrder(scheduled.ID)
-            .catch((error) => console.error(error))
-            .finally(() => {
-                setConfirmCancel(false);
-                loadScheduled();
-            });
+    const closeConfirm = () => {
+        setConfirmCancel(false);
+        setCancelState();
     };
+
+    const cancelRegistration = () => {
+        setCancelState("busy");
+        cancelScheduledOrder(scheduled.ID)
+            .then(() => {
+                closeConfirm();
+                loadScheduled();
+            })
+            .catch(() => setCancelState("failed"));
+    };
+
+    // Charge day reached: the first charge was declined and is retried daily; cancel is no longer allowed.
+    const due = scheduled && !moment(scheduled.StartingDate).isAfter(moment(), "day");
+    const noCard = scheduled && !scheduled.card_details_id;
 
     const redirectToPayment = () => {
         window
@@ -100,34 +112,40 @@ export default function PaymentAction({membershipData}) {
             {showActivate && scheduled && (
                 <>
                     <Typography variant="h6" gutterBottom>
-                        {t("Membership.scheduled_registered", {date: moment(scheduled.StartingDate).format("DD-MM-YYYY")})}
+                        {t(`Membership.${due ? "scheduled_declined" : noCard ? "scheduled_add_card" : "scheduled_registered"}`,
+                            {date: moment(scheduled.StartingDate).format("DD-MM-YYYY")})}
                     </Typography>
                     <Button
                         variant="contained"
                         color="primary"
                         className={classes.updateButton}
                         href={`${window.location.origin}/pay/membership/payment/update/${scheduled.ID}?lang=${i18n.language}`}>
-                        {t("Membership.change_card")}
+                        {t(noCard && !due ? "Membership.add_card" : "Membership.change_card")}
                     </Button>
                     &nbsp;
-                    <Button
-                        className={classes.cancelMembershipButton}
-                        onClick={() => setConfirmCancel(true)}>
-                        {t("Membership.cancel_registration")}
-                    </Button>
-                    <Dialog open={confirmCancel} onClose={() => setConfirmCancel(false)}>
+                    {!due && (
+                        <Button
+                            className={classes.cancelMembershipButton}
+                            onClick={() => setConfirmCancel(true)}>
+                            {t("Membership.cancel_registration")}
+                        </Button>
+                    )}
+                    <Dialog open={confirmCancel} onClose={closeConfirm}>
                         <DialogContent style={{textAlign: "center"}}>
                             <WarningIcon style={{color: "red", height: "45px", width: "45px"}}/>
                             <Typography variant="h6" gutterBottom>
                                 {t("Membership.cancel_registration_title")}
                             </Typography>
                             <Typography>{t("Membership.cancel_registration_text")}</Typography>
+                            {cancelState === "failed" && (
+                                <Typography color="error">{t("Membership.cancel_registration_failed")}</Typography>
+                            )}
                         </DialogContent>
                         <DialogActions>
-                            <Button variant="outlined" color="primary" onClick={() => setConfirmCancel(false)}>
+                            <Button variant="outlined" color="primary" onClick={closeConfirm}>
                                 {t("Membership.keep_registration")}
                             </Button>
-                            <Button variant="contained" color="primary" onClick={cancelRegistration}>
+                            <Button variant="contained" color="primary" disabled={cancelState === "busy"} onClick={cancelRegistration}>
                                 {t("Membership.cancel_registration")}
                             </Button>
                         </DialogActions>
