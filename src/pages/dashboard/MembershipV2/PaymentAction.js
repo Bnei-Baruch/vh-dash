@@ -73,12 +73,12 @@ export default function PaymentAction({membershipData}) {
     const [cancel, setCancel] = React.useState(); // "confirm" | "busy" | "failed"
 
     const loadScheduled = React.useCallback(() => {
-        if (!showActivate) return;
+        if (!membershipData || !showActivate) return;
         getScheduledOrders()
             .then((orders) => setScheduled(orders?.[0] || null))
             // On error fall back to the old behaviour (show "Activate") rather than an empty area.
             .catch(() => setScheduled(null));
-    }, [showActivate]);
+    }, [membershipData, showActivate]);
     React.useEffect(loadScheduled, [loadScheduled]);
 
     const cancelRegistration = () => {
@@ -90,15 +90,16 @@ export default function PaymentAction({membershipData}) {
     };
 
     // Charge time reached: the first charge is being processed (or was declined and is retried daily); cancel is no longer allowed.
-    const due = scheduled && !moment(scheduled.StartingDate).isAfter();
-    const noCard = scheduled && !scheduled.card_details_id;
+    const state = scheduled && (!scheduled.card_details_id ? "add_card"
+        : moment(scheduled.StartingDate).isAfter() ? "registered" : "declined");
+    const due = state === "declined";
 
     return (
         <div>
             {showActivate && scheduled && (
                 <>
                     <Typography variant="h6" gutterBottom>
-                        {t(`Membership.${noCard && !due ? "scheduled_add_card" : due ? "scheduled_declined" : "scheduled_registered"}`,
+                        {t(`Membership.scheduled_${state}`,
                             {date: moment.utc(scheduled.StartingDate).format("DD-MM-YYYY")})}
                     </Typography>
                     <Button
@@ -106,7 +107,7 @@ export default function PaymentAction({membershipData}) {
                         color="primary"
                         className={classes.updateButton}
                         href={updateUrl(scheduled.ID)}>
-                        {t(noCard && !due ? "Membership.add_card" : "Membership.change_card")}
+                        {t(state === "add_card" ? "Membership.add_card" : "Membership.change_card")}
                     </Button>
                     &nbsp;
                     {!due && (
@@ -116,7 +117,7 @@ export default function PaymentAction({membershipData}) {
                             {t("Membership.cancel_registration")}
                         </Button>
                     )}
-                    <Dialog open={!!cancel && !due} onClose={() => setCancel()}>
+                    <Dialog open={!!cancel && !due} onClose={() => cancel !== "busy" && setCancel()}>
                         <DialogContent style={{textAlign: "center"}}>
                             <WarningIcon style={{color: "red", height: "45px", width: "45px"}}/>
                             <Typography variant="h6" gutterBottom>
@@ -128,7 +129,7 @@ export default function PaymentAction({membershipData}) {
                             )}
                         </DialogContent>
                         <DialogActions>
-                            <Button variant="outlined" color="primary" onClick={() => setCancel()}>
+                            <Button variant="outlined" color="primary" disabled={cancel === "busy"} onClick={() => setCancel()}>
                                 {t("Membership.keep_registration")}
                             </Button>
                             <Button variant="contained" color="primary" disabled={cancel === "busy"} onClick={cancelRegistration}>
