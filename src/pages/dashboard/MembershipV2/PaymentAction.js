@@ -74,7 +74,7 @@ export default function PaymentAction({membershipData}) {
 
     const loadScheduled = React.useCallback(() => {
         getScheduledOrders()
-            .then((orders) => setScheduled(orders?.[0] || null))
+            .then((orders) => setScheduled(orders?.find((o) => o.card_details_id || moment(o.StartingDate).isAfter()) || null)) // a card-less one past its day is closed by the next run
             // On error fall back to the old behaviour (show "Activate") rather than an empty area.
             .catch(() => setScheduled(null));
     }, []);
@@ -99,7 +99,7 @@ export default function PaymentAction({membershipData}) {
                 <>
                     <Typography variant="h6" gutterBottom>
                         {t(`Membership.scheduled_${state}`,
-                            {date: moment.utc(scheduled.StartingDate).format("DD-MM-YYYY")})}
+                            {date: moment.utc(scheduled.StartingDate).format("DD/MM/YYYY")})}
                     </Typography>
                     <Button
                         variant="contained"
