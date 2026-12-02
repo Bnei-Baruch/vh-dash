@@ -73,12 +73,11 @@ export default function PaymentAction({membershipData}) {
     const [cancel, setCancel] = React.useState(); // "confirm" | "busy" | "failed"
 
     const loadScheduled = React.useCallback(() => {
-        if (!membershipData || !showActivate) return;
         getScheduledOrders()
             .then((orders) => setScheduled(orders?.[0] || null))
             // On error fall back to the old behaviour (show "Activate") rather than an empty area.
             .catch(() => setScheduled(null));
-    }, [membershipData, showActivate]);
+    }, []);
     React.useEffect(loadScheduled, [loadScheduled]);
 
     const cancelRegistration = () => {
@@ -96,7 +95,7 @@ export default function PaymentAction({membershipData}) {
 
     return (
         <div>
-            {showActivate && scheduled && (
+            {scheduled && ( // any member type: the server lets manual/special/helphaver members register too
                 <>
                     <Typography variant="h6" gutterBottom>
                         {t(`Membership.scheduled_${state}`,
