@@ -95,9 +95,10 @@ export default function PaymentAction({membershipData}) {
 
     return (
         <div>
-            {scheduled && ( // any member type: the server lets manual/special/helphaver members register too
+            {scheduled && ( // manual and special members may register too (a helphaver is refused at redeem)
                 <>
                     <Typography variant="h6" gutterBottom>
+                        {/* Membership.scheduled_add_card / scheduled_registered / scheduled_declined */}
                         {t(`Membership.scheduled_${state}`,
                             {date: moment.utc(scheduled.StartingDate).format("DD/MM/YYYY")})}
                     </Typography>
