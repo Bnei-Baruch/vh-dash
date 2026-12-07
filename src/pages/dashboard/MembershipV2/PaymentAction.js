@@ -72,9 +72,10 @@ export default function PaymentAction({membershipData}) {
     const [scheduled, setScheduled] = React.useState();
     const [cancel, setCancel] = React.useState(); // "confirm" | "busy" | "failed"
 
+    const future = (o) => moment(o.StartingDate).isAfter();
     const loadScheduled = React.useCallback(() => {
         getScheduledOrders()
-            .then((orders) => setScheduled(orders?.find((o) => o.card_details_id || moment(o.StartingDate).isAfter()) || null)) // a card-less one past its day is closed by the next run
+            .then((orders) => setScheduled(orders?.find((o) => o.card_details_id || future(o)) || null)) // a card-less one past its day is closed by the next run
             // On error fall back to the old behaviour (show "Activate") rather than an empty area.
             .catch(() => setScheduled(null));
     }, []);
@@ -90,7 +91,7 @@ export default function PaymentAction({membershipData}) {
 
     // Charge time reached: the first charge is being processed (or was declined and is retried daily); cancel is no longer allowed.
     const state = scheduled && (!scheduled.card_details_id ? "add_card"
-        : moment(scheduled.StartingDate).isAfter() ? "registered" : "declined");
+        : future(scheduled) ? "registered" : "declined");
     const due = state === "declined";
 
     return (

@@ -387,7 +387,7 @@
       "change_card": "Change card",
       "cancel_registration": "Cancel registration",
       "cancel_registration_title": "Cancel your registration?",
-      "cancel_registration_text": "Your card won't be charged and access won't open on the charge date.",
+      "cancel_registration_text": "You won't be charged and access won't open on the charge date.",
       "keep_registration": "Keep registration",
       "scheduled_add_card": "Add a card to finish registering before {{date}}",
       "scheduled_declined": "Your first payment is being processed — if your card was declined, please update it",

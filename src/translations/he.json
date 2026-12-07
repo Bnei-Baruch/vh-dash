@@ -389,7 +389,7 @@
       "change_card": "החלפת כרטיס",
       "cancel_registration": "ביטול ההרשמה",
       "cancel_registration_title": "לבטל את ההרשמה?",
-      "cancel_registration_text": "הכרטיס לא יחויב, והגישה לא תיפתח בתאריך החיוב.",
+      "cancel_registration_text": "לא יבוצע חיוב, והגישה לא תיפתח בתאריך החיוב.",
       "keep_registration": "השארת ההרשמה",
       "scheduled_add_card": "כדי להשלים את ההרשמה יש להוסיף כרטיס אשראי לפני {{date}}",
       "scheduled_declined": "התשלום הראשון שלך בטיפול — אם הכרטיס נדחה, יש לעדכן את פרטיו",
